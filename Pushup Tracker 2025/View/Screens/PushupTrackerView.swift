@@ -50,10 +50,8 @@ struct PushupTrackerView: View {
     }
 
     var body: some View {
-        let viewModel = PushupViewModel(modelContext: modelContext)
-
         TabView {
-            PushupRecordView(pushupViewModel: viewModel)
+            PushupRecordView()
                 .tabItem {
                     Label("Push-Ups", systemImage: "list.bullet")
                 }

@@ -14,7 +14,7 @@ struct PushupRecordView: View {
         static let richardCellPhone = "801-360-1066"
     }
 
-    var pushupViewModel: PushupViewModel
+    @SwiftDataViewModel private var pushupViewModel: PushupViewModel
 
     @State private var editMode: EditMode = .inactive
     @State private var showAddWorkoutModal = false
@@ -108,10 +108,5 @@ struct PushupRecordView: View {
 }
 
 #Preview {
-    let container = try! ModelContainer(for: WorkoutReport.self)
-    let context = ModelContext(container)
-    let viewModel = PushupViewModel(modelContext: context)
-
-    return PushupRecordView(pushupViewModel: viewModel)
-        .modelContainer(container)
+    return PushupRecordView()
 }

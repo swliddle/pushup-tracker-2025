@@ -10,7 +10,6 @@ import SwiftData
 
 //
 // A WorkoutReport is a daily count of pushups done.
-// Now persisted using SwiftData.
 //
 @Model
 class WorkoutReport: Identifiable, Dated {
