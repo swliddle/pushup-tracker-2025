@@ -6,24 +6,27 @@
 //
 
 import Foundation
+import SwiftData
 
 //
 // A WorkoutReport is a daily count of pushups done.
+// Now persisted using SwiftData.
 //
-struct WorkoutReport: Identifiable {
+@Model
+class WorkoutReport: Identifiable, Dated {
 
     // MARK: - Properties
 
     var id: String
     var count: Int
-    var date: String
+    var date: Date
 
     // MARK: - Initialization
 
     init(count: Int, date: Date) {
-        id = UUID().uuidString
+        self.id = UUID().uuidString
         self.count = count
-        self.date = date.ISO8601Format()
+        self.date = date
     }
 }
 
@@ -34,17 +37,9 @@ struct WorkoutReport: Identifiable {
 //
 extension WorkoutReport {
     var dateString: String {
-        let databaseFormatter = ISO8601DateFormatter()
-
-        if let dateObject = databaseFormatter.date(from: date) {
-            let dateFormatter = DateFormatter()
-
-            dateFormatter.dateStyle = .medium
-            dateFormatter.timeStyle = .none
-
-            return dateFormatter.string(from: dateObject)
-        }
-
-        return "unknown date"
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .medium
+        dateFormatter.timeStyle = .none
+        return dateFormatter.string(from: date)
     }
 }

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct PushupRecordView: View {
 
@@ -107,5 +108,10 @@ struct PushupRecordView: View {
 }
 
 #Preview {
-    PushupRecordView(pushupViewModel: PushupViewModel())
+    let container = try! ModelContainer(for: WorkoutReport.self)
+    let context = ModelContext(container)
+    let viewModel = PushupViewModel(modelContext: context)
+
+    return PushupRecordView(pushupViewModel: viewModel)
+        .modelContainer(container)
 }

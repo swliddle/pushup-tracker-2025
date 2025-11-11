@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 
 //
 // A ViewModel is a class that provides the connection between the View layer and
@@ -58,6 +59,11 @@ import Foundation
     private let dateFormatter = DateFormatter()
 
     //
+    // ModelContext for SwiftData persistence
+    //
+    private let modelContext: ModelContext
+
+    //
     // Here we create a mutable array of WorkoutReport objects.
     //
     private var workouts = [WorkoutReport]()
@@ -67,10 +73,28 @@ import Foundation
     //
     // An initializer performs any actions we want to be sure are done when we first create
     // an instance of this class.  In our case, we want the dateFormatter to know the date
-    // format we intend for it to use.
+    // format we intend for it to use, and we need to set up SwiftData persistence.
     //
-    init() {
+    init(modelContext: ModelContext) {
+        self.modelContext = modelContext
         dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssZ"
+        loadWorkouts()
+    }
+
+    //
+    // Load all workouts from SwiftData
+    //
+    private func loadWorkouts() {
+        let descriptor = FetchDescriptor<WorkoutReport>(
+            sortBy: [SortDescriptor(\.date, order: .forward)]
+        )
+
+        do {
+            workouts = try modelContext.fetch(descriptor)
+        } catch {
+            print("Failed to fetch workouts: \(error)")
+            workouts = []
+        }
     }
 
     // MARK: - Model access
@@ -81,20 +105,18 @@ import Foundation
 
     var pushupsThatCount: Int {
         var counts = [String: (count: Int, excess: Int, date: Date)]()
-        let databaseFormatter = ISO8601DateFormatter()
 
         // Build a hash table of pushup counts for each date this year that count for
         // the Pushups for Kyle campaign
         workoutReports
             .filter { dateCountsForKyle($0.date) }
             .forEach { workoutReport in
-                if let date = databaseFormatter.date(from: workoutReport.date) {
-                    let key = dateKey(for: date)
+                let date = workoutReport.date
+                let key = dateKey(for: date)
 
-                    counts[key] = (max(workoutReport.count, Constants.maxDailyPushupsForKyle),
-                                   max(workoutReport.count - Constants.maxDailyPushupsForKyle, 0),
-                                   date)
-                }
+                counts[key] = (max(workoutReport.count, Constants.maxDailyPushupsForKyle),
+                               max(workoutReport.count - Constants.maxDailyPushupsForKyle, 0),
+                               date)
             }
 
         // Now sort the counts by month/day
@@ -157,26 +179,41 @@ import Foundation
     // MARK: - User intents
 
     func append(_ workoutReport: WorkoutReport) {
-        workouts.append(workoutReport)
+        modelContext.insert(workoutReport)
+        saveContext()
+        loadWorkouts()
     }
 
     func removeWorkoutReport(at index: Int) {
         // Ignore any index values that are out of the valid range
         if index >= 0 && index < workoutReports.count {
-            workouts.remove(at: index)
+            let workoutToDelete = workouts[index]
+            modelContext.delete(workoutToDelete)
+            saveContext()
+            loadWorkouts()
         }
     }
 
     func update(_ count: Int, for workoutReport: WorkoutReport) {
-        var updatedReport = workoutReport
+        workoutReport.count = count
+        saveContext()
+        loadWorkouts()
+    }
 
-        workouts.update(updatedReport)
-        updatedReport.count = count
+    //
+    // Save the ModelContext to persist changes
+    //
+    private func saveContext() {
+        do {
+            try modelContext.save()
+        } catch {
+            print("Failed to save context: \(error)")
+        }
     }
 
     // MARK: - Helpers
 
-    // This first helper tests a given Date object to see if it counts for Kyle
+    // This helper tests a given Date object to see if it counts for Kyle
     private func dateCountsForKyle(_ date: Date) -> Bool {
         let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
         let currentYearComponents = Calendar.current.dateComponents([.year], from: Date())
@@ -196,15 +233,6 @@ import Foundation
         return dateValue >= Constants.minDateValueForKyle
                && dateValue <= Constants.maxDateValueForKyle
                && year == currentYear
-    }
-
-    // Sometimes we have the date as a String and need to convert it before testing
-    private func dateCountsForKyle(_ dateString: String) -> Bool {
-        guard let date = dateFormatter.date(from: dateString) else {
-            return false
-        }
-
-        return dateCountsForKyle(date)
     }
 
     // Compute a String suitable for the given date to use in a hash table
