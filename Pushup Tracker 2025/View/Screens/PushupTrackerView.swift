@@ -6,8 +6,11 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct PushupTrackerView: View {
+
+    @Environment(\.modelContext) private var modelContext
 
     private struct Url {
         static let hundredPushups = "https://hundredpushups.com/".url
@@ -47,8 +50,10 @@ struct PushupTrackerView: View {
     }
 
     var body: some View {
+        let viewModel = PushupViewModel(modelContext: modelContext)
+
         TabView {
-            PushupRecordView(pushupViewModel: PushupViewModel())
+            PushupRecordView(pushupViewModel: viewModel)
                 .tabItem {
                     Label("Push-Ups", systemImage: "list.bullet")
                 }
@@ -73,4 +78,5 @@ struct PushupTrackerView: View {
 
 #Preview {
     PushupTrackerView()
+        .modelContainer(for: WorkoutReport.self)
 }
