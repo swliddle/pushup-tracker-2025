@@ -78,11 +78,4 @@ struct PushupModel {
         }
     }
 
-    // MARK: - Nested types
-
-    struct WorkoutReport: Dated, Identifiable {
-        var id = UUID()
-        var count = 0
-        var date = Date()
-    }
 }
